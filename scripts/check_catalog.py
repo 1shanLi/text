@@ -7,6 +7,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+FENCE = re.compile(r"^ {0,3}(`{3,}(?!`)|~{3,})(.*)$")
 ENTRY = re.compile(r"^\[《([^》]+)》\]\(\./([^/()]+\.md)\)")
 
 
@@ -15,8 +16,22 @@ def main():
     entries = Counter()
     errors = []
     reading = False
+    open_fence = ""
 
     for number, line in enumerate((ROOT / "README.md").read_text(encoding="utf-8").splitlines(), 1):
+        fence = FENCE.match(line)
+        if open_fence:
+            if fence:
+                marker, suffix = fence.groups()
+                if marker.startswith(open_fence) and not suffix.strip():
+                    open_fence = ""
+            continue
+        if fence:
+            marker, suffix = fence.groups()
+            if marker[0] == "~" or "`" not in suffix:
+                open_fence = marker
+                continue
+
         if line.startswith("## ") or line == "---":
             reading = line == "## 阅读"
         if not reading or not line.startswith("[《"):
