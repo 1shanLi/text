@@ -1,0 +1,53 @@
+"""Check the reading index in README.md. Run with Python 3 from any directory."""
+
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+ENTRY = re.compile(r"^\[《([^》]+)》\]\(\./([^/()]+\.md)\)")
+
+
+def main():
+    stories = {path.name: path for path in ROOT.glob("*.md") if path.name != "README.md"}
+    entries = Counter()
+    errors = []
+    reading = False
+
+    for number, line in enumerate((ROOT / "README.md").read_text(encoding="utf-8").splitlines(), 1):
+        if line.startswith("## ") or line == "---":
+            reading = line == "## 阅读"
+        if not reading or not line.startswith("[《"):
+            continue
+        match = ENTRY.match(line)
+        if not match:
+            errors.append(f"README.md:{number}: 请使用 [《篇名》](./文件名.md)")
+            continue
+
+        title, filename = match.groups()
+        entries[filename] += 1
+        if filename not in stories:
+            errors.append(f"README.md:{number}: 找不到 {filename}")
+            continue
+
+        with stories[filename].open(encoding="utf-8") as story:
+            if story.readline().rstrip() != f"# {title}":
+                errors.append(f"README.md:{number}: 《{title}》与 {filename} 的一级标题不一致")
+
+    for filename in sorted(stories.keys() - entries.keys()):
+        errors.append(f"README.md: 目录缺少 {filename}")
+    for filename, count in entries.items():
+        if count > 1:
+            errors.append(f"README.md: {filename} 重复收录 {count} 次")
+
+    if errors:
+        print("\n".join(errors), file=sys.stderr)
+        return 1
+    print(f"阅读目录校验通过（{len(stories)} 个文件）")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
