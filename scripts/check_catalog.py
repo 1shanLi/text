@@ -15,6 +15,7 @@ def main():
     stories = {path.name: path for path in ROOT.glob("*.md") if path.name != "README.md"}
     entries = Counter()
     errors = []
+    in_comment = False
     reading = False
     open_fence = ""
 
@@ -25,6 +26,9 @@ def main():
                 marker, suffix = fence.groups()
                 if marker.startswith(open_fence) and not suffix.strip():
                     open_fence = ""
+            continue
+        if in_comment or re.match(r"^ {0,3}<!--", line):
+            in_comment = "-->" not in line
             continue
         if fence:
             marker, suffix = fence.groups()
