@@ -48,3 +48,7 @@ class CatalogTest(unittest.TestCase):
         self.check("[《信》](./旧.md)", "找不到 旧.md")
         self.check("[《别名》](./信.md)", "一级标题不一致")
         self.check("## 其他\n" + self.link, "目录缺少 信.md")
+
+    def test_filename_matches_title(self):
+        (self.root / "旧.md").write_text("# 新\n", encoding="utf-8")
+        self.check(self.link + "\n[《新》](./旧.md)", "一级标题应为 # 旧")
